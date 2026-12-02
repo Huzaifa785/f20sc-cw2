@@ -1,159 +1,91 @@
 # F20SC CW2 — Chess Data Analytics
 
-## Getting started (step by step)
+Turns raw Lichess chess games into useful insights: which openings are popular, which players
+improved the most, and which players play alike. Built in Python for the F20SC Industrial
+Programming coursework.
 
-Do this once, on your own computer. Run every command from the project folder.
+**New to the project? Follow [CONTRIBUTING.md](CONTRIBUTING.md)** to set it up, get the data and work on your branch.
 
-**1. Clone the repository**
-
-```bash
-git clone https://github.com/Huzaifa785/f20sc-cw2.git
-cd f20sc-cw2
-```
-
-**2. Create a virtual environment and install the libraries**
-
-macOS / Linux:
+## Quick start
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-Windows (PowerShell):
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-Activate the environment again (the second line) every time you open a new terminal.
-To open the notebook you also need `pip install jupyter`.
-
-**3. Download the dataset** into `data/raw/` (see [Getting the data](#getting-the-data)):
-
-```bash
 curl -gL -o data/raw/small.pgn.zst "https://marko.doko.foo/F2[01]SC/CW2/datasets/small.pgn.zst"
-```
-
-**4. Create the processed CSV** (about 20 seconds)
-
-```bash
 python cw2.py --raw-data=data/raw/small.pgn.zst --outfile=data/processed/games.csv
 ```
 
-You should see `Games written: 548735`.
+## Architecture
 
-**5. Check the tests pass**
-
-```bash
-python -m pytest tests/ -v
+```mermaid
+flowchart LR
+    RAW["Raw games<br/>data/raw/small.pgn.zst"] --> PRE["Preprocessing<br/>src/preprocessing/processor.py"]
+    PRE --> CSV[("Clean data<br/>data/processed/games.csv")]
+    CSV --> OPEN["Opening popularity<br/>src/analytics/openings.py"]
+    CSV --> IMP["Most improved players<br/>src/analytics/improvements.py"]
+    CSV --> SIM["Player similarity<br/>src/analytics/similarity.py"]
+    OPEN --> APP["cw2.py (command line)<br/>src/gui (GUI)"]
+    IMP --> APP
+    SIM --> APP
 ```
 
-## Working on your part (branches)
+Preprocessing runs once and writes a CSV. Everything else reads that CSV, so the raw file
+never has to be read again. Preprocessing is done; the analytics and GUI are in progress.
 
-Everyone works on their own branch, so we don't overwrite each other's work on `main`.
+**What preprocessing does to each game**
 
-| Part | Files |
-|---|---|
-| Preprocessing | `src/preprocessing/`, `tests/test_processor.py` |
-| Analytics | `src/analytics/`, `tests/test_openings.py`, `tests/test_improvements.py`, `tests/test_similarity.py` |
-| GUI | `src/gui/`, and the GUI / analytics commands in `cw2.py` |
-
-**1. Start from the latest `main` and create your branch**
-
-```bash
-git checkout main
-git pull
-git checkout -b analytics        # or: gui
+```mermaid
+flowchart LR
+    A["Read the next game<br/>(headers only)"] --> B{"Has players, ratings,<br/>date and a bullet / blitz /<br/>rapid time control?"}
+    B -- no --> C["Skip it and<br/>count the reason"]
+    B -- yes --> D["Work out post-game ratings,<br/>game rating, main opening,<br/>category and timestamp"]
+    D --> E["Write one CSV row"]
 ```
 
-**2. Work and save your changes regularly**
+The file is read one game at a time, so it uses about 35 MB of memory however big the input is.
 
-```bash
-git status                       # see what changed
-git add src/analytics tests      # add the files you changed
-git commit -m "Add opening popularity"
+## Project structure
+
+```text
+cw2.py                      entry point (command line, and later the GUI)
+src/preprocessing/          raw .pgn.zst -> games.csv
+src/analytics/              the three analyses
+src/gui/                    the GUI
+tests/                      unit tests (python -m pytest tests/ -v)
+notebooks/                  dataset exploration, with charts
+data/raw/                   downloaded dataset (not in Git)
+data/processed/             generated CSV (not in Git)
 ```
 
-**3. Push your branch to GitHub**
+## What we learned about the data
 
-```bash
-git push -u origin analytics     # first push of the branch
-git push                         # every push after that
-```
+From exploring `small.pgn.zst` (details and charts in
+[notebooks/preprocessing_exploration.ipynb](notebooks/preprocessing_exploration.ipynb)):
 
-**4. Open a pull request** on GitHub (*Compare & pull request* button), ask a teammate to look at it,
-then merge it into `main`.
+- **It's big but tidy.** 558,411 games from 1–19 August 2026. No missing player names, and no broken ratings or dates.
+- **It's a sample, not every game.** So a player's games in the file aren't all the games they played.
+- **Most games are fast.** Blitz is the most common (about 47% of what we keep), then bullet (36%), then rapid (17%).
+- **Very short and very long games are left out.** Under 30 seconds (UltraBullet), 25 minutes or more (Classical), and games with no clock. That's about 1.7% of games.
+- **A few games don't say how ratings changed.** About 0.4%. We keep them but leave their after-game ratings blank, instead of guessing.
+- **A few games have no opening.** About 0.2%, mostly abandoned games where nobody made a move. We keep them and call the opening `Unknown`.
+- **Opening names get much simpler.** Cutting off the part after the colon turns about 1,700 names into about 135. The Sicilian Defense and Queen's Pawn Game are the most popular, about 9% of games each.
+- **Most players are rated 1000–2300.** 1500 is the most common single rating, because that's where new accounts start.
+- **The games are not in time order.** About 7% of games come before the game above them, so always sort by time first.
 
-**5. Get everyone else's merged work**
+Result: **548,735 games** (98.3%) are written to the CSV.
 
-```bash
-git checkout main
-git pull
-git checkout analytics
-git merge main                   # brings the latest main into your branch
-```
-
-If `git merge` reports a conflict, open the files it lists, keep the right version of the
-lines between `<<<<<<<` and `>>>>>>>`, then `git add` those files and `git commit`.
-
-**Rules**
-
-- Never commit the data files. `.gitignore` already stops this, so don't use `git add -f` on them.
-- Don't rename or remove the CSV columns. The analytics and GUI depend on them (see the schema below).
-- Run `python -m pytest tests/ -v` before pushing.
-- Pull `main` before you start each work session.
-
-## Getting the data
-
-The raw dataset is too big for Git (about 260 MB), so download it yourself:
-
-1. Download `small.pgn.zst` from the coursework datasets page:
-   https://marko.doko.foo/F2[01]SC/CW2/datasets/
-2. Put it in `data/raw/`, so the path is `data/raw/small.pgn.zst`. Don't unzip it; the code reads the `.zst` file directly.
-3. Run the preprocessing command below to create `data/processed/games.csv`.
-
-Or download it from the terminal (`-g` is needed because the URL contains `[` and `]`):
-
-```bash
-curl -gL -o data/raw/small.pgn.zst "https://marko.doko.foo/F2[01]SC/CW2/datasets/small.pgn.zst"
-```
-
-| File | Size | Contents |
-|---|---|---|
-| `small.pgn.zst` | 262 MB | random selection of August 2026 games, use this for development and testing |
-| `lichess_db_standard_rated_2026-08-01.pgn.zst` | 1.5 GB | all games from 1 August 2026 |
-| `lichess_db_standard_rated_2026-08-01_2026-08-07.pgn.zst` | 9.4 GB | all games from 1–7 August 2026 |
-
-The bigger files work with the same command (`--raw-data=data/raw/<file>`) but take much longer to process.
-
-## Preprocessing
-
-```bash
-python cw2.py --raw-data=data/raw/small.pgn.zst --outfile=data/processed/games.csv
-```
-
-Reads the compressed file one game at a time and writes one CSV row per usable game (about 20 seconds).
-
-Result for `small.pgn.zst`: 558,411 games read, **548,735 written**, 9,676 skipped because their
-time control is not bullet/blitz/rapid.
-
-### CSV columns (please don't rename these)
+## The CSV (please don't rename these columns)
 
 | Column | Type | Example | Meaning |
 |---|---|---|---|
 | `White`, `Black` | text | `DevaanshT` | Lichess usernames |
 | `WhiteElo`, `BlackElo` | integer | `1372` | pre-game ratings |
-| `WhitePostElo`, `BlackPostElo` | integer, **can be empty** | `1364` | pre-game rating + rating diff; empty when the PGN had no diff (2,258 games) |
+| `WhitePostElo`, `BlackPostElo` | integer, **can be empty** | `1364` | pre-game rating + rating change; empty when the game didn't record it (2,258 games) |
 | `GameRating` | decimal | `1827.5` | `(WhiteElo + BlackElo) / 2` |
-| `Opening` | text | `Modern Defense` | opening without the variation; `Unknown` if the PGN had `?` (926 games) |
+| `Opening` | text | `Modern Defense` | opening without the variation; `Unknown` if not recorded (926 games) |
 | `TimeControl` | text | `blitz` | `bullet`, `blitz` or `rapid` |
-| `Timestamp` | date-time (UTC) | `2026-08-01 00:00:01` | `UTCDate` + `UTCTime` |
+| `Timestamp` | date-time (UTC) | `2026-08-01 00:00:01` | when the game was played |
 
-### Loading it with pandas
+Load it with pandas like this:
 
 ```python
 import pandas as pd
@@ -165,24 +97,12 @@ games = pd.read_csv(
     keep_default_na=False,                                   # keeps usernames like "NA" as text
     na_values={"WhitePostElo": [""], "BlackPostElo": [""]},  # empty post ratings become <NA>
 )
+games = games.sort_values("Timestamp")                       # rows are not in time order
 ```
 
 `Int64` lets an integer column have missing values. Find them with `games["WhitePostElo"].isna()`.
 
-### Things to watch out for
+**Watch out for**
 
-- **Rows are not in time order.** Sort first: `games = games.sort_values("Timestamp")`.
-- **Most improved players:** a player's last game may have an empty post-game rating. Don't treat it as 0.
+- **Most improved players:** a player's last game may have a blank after-game rating. Don't treat it as 0.
 - **Opening popularity:** decide whether to show or hide `Unknown`.
-- The file is only a sample of Lichess games, so a player's games here are not all their games.
-
-## Tests
-
-```bash
-python -m pytest tests/test_processor.py -v
-```
-
-## Dataset exploration
-
-`notebooks/preprocessing_exploration.ipynb` shows what the raw data looks like, with charts,
-and explains the preprocessing decisions.
