@@ -1,6 +1,19 @@
 # F20SC CW2 — Chess Data Analytics
 
-## Setup
+## Getting started (step by step)
+
+Do this once, on your own computer. Run every command from the project folder.
+
+**1. Clone the repository**
+
+```bash
+git clone https://github.com/Huzaifa785/f20sc-cw2.git
+cd f20sc-cw2
+```
+
+**2. Create a virtual environment and install the libraries**
+
+macOS / Linux:
 
 ```bash
 python3 -m venv .venv
@@ -8,7 +21,91 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Run everything from the project root.
+Windows (PowerShell):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+Activate the environment again (the second line) every time you open a new terminal.
+To open the notebook you also need `pip install jupyter`.
+
+**3. Download the dataset** into `data/raw/` (see [Getting the data](#getting-the-data)):
+
+```bash
+curl -gL -o data/raw/small.pgn.zst "https://marko.doko.foo/F2[01]SC/CW2/datasets/small.pgn.zst"
+```
+
+**4. Create the processed CSV** (about 20 seconds)
+
+```bash
+python cw2.py --raw-data=data/raw/small.pgn.zst --outfile=data/processed/games.csv
+```
+
+You should see `Games written: 548735`.
+
+**5. Check the tests pass**
+
+```bash
+python -m pytest tests/ -v
+```
+
+## Working on your part (branches)
+
+Everyone works on their own branch, so we don't overwrite each other's work on `main`.
+
+| Part | Files |
+|---|---|
+| Preprocessing | `src/preprocessing/`, `tests/test_processor.py` |
+| Analytics | `src/analytics/`, `tests/test_openings.py`, `tests/test_improvements.py`, `tests/test_similarity.py` |
+| GUI | `src/gui/`, and the GUI / analytics commands in `cw2.py` |
+
+**1. Start from the latest `main` and create your branch**
+
+```bash
+git checkout main
+git pull
+git checkout -b analytics        # or: gui
+```
+
+**2. Work and save your changes regularly**
+
+```bash
+git status                       # see what changed
+git add src/analytics tests      # add the files you changed
+git commit -m "Add opening popularity"
+```
+
+**3. Push your branch to GitHub**
+
+```bash
+git push -u origin analytics     # first push of the branch
+git push                         # every push after that
+```
+
+**4. Open a pull request** on GitHub (*Compare & pull request* button), ask a teammate to look at it,
+then merge it into `main`.
+
+**5. Get everyone else's merged work**
+
+```bash
+git checkout main
+git pull
+git checkout analytics
+git merge main                   # brings the latest main into your branch
+```
+
+If `git merge` reports a conflict, open the files it lists, keep the right version of the
+lines between `<<<<<<<` and `>>>>>>>`, then `git add` those files and `git commit`.
+
+**Rules**
+
+- Never commit the data files. `.gitignore` already stops this, so don't use `git add -f` on them.
+- Don't rename or remove the CSV columns. The analytics and GUI depend on them (see the schema below).
+- Run `python -m pytest tests/ -v` before pushing.
+- Pull `main` before you start each work session.
 
 ## Getting the data
 
