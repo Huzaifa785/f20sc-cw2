@@ -1,65 +1,54 @@
 """
 F20SC CW2 - Chess data analytics.
 
-Preprocessing usage:
+Preprocessing:
     python cw2.py --raw-data=data/raw/small.pgn.zst --outfile=data/processed/games.csv
 
-Only the preprocessing command is implemented here so far. The analytics
-commands and the GUI (started by running `python cw2.py` with no arguments)
-are added by the other group members.
+The analytics commands and the GUI (no arguments) are added by the rest of the group.
 """
 
 import argparse
 import sys
 
-from src.preprocessing.processor import PreprocessingError, format_statistics, preprocess
+import zstandard
+
+from src.preprocessing.processor import preprocess
 
 
-def build_argument_parser():
-    """Create the command-line parser. argparse rejects unknown arguments itself."""
-    parser = argparse.ArgumentParser(description="F20SC CW2 chess data analytics")
-    parser.add_argument("--raw-data", help="input Lichess games file (.pgn.zst)")
-    parser.add_argument("--outfile", help="output CSV file for the processed games")
-    return parser
-
-
-def print_progress(games_read):
-    # Progress goes to stderr so it does not mix with normal output.
-    print(f"  ... {games_read:,} games read", file=sys.stderr)
-
-
-def run_preprocessing(raw_data_path, output_path):
-    """Run preprocessing and print a summary. Returns the process exit code."""
-    print(f"Preprocessing {raw_data_path} -> {output_path}")
+def run_preprocessing(input_path, output_path):
+    print(f"Preprocessing {input_path} ...")
     try:
-        statistics = preprocess(raw_data_path, output_path, progress_callback=print_progress)
-    except PreprocessingError as error:
+        stats = preprocess(input_path, output_path)
+    except (OSError, ValueError, zstandard.ZstdError) as error:
         print(f"Error: {error}", file=sys.stderr)
-        return 1
+        sys.exit(1)
 
-    print(format_statistics(statistics))
-    if statistics["games_written"] == 0:
-        print("Warning: no usable games were found; the CSV only contains the header row.",
-              file=sys.stderr)
+    print(f"Games read:    {stats['games_read']}")
+    print(f"Games written: {stats['games_written']}")
+    print(f"Games skipped: {sum(stats['skipped'].values())}")
+    for reason, count in stats["skipped"].items():
+        print(f"    {reason}: {count}")
+    print(f"Kept with missing post-game ratings: {stats['missing_post_ratings']}")
+    print(f"Kept with unknown opening: {stats['unknown_openings']}")
+
+    if stats["games_written"] == 0:
+        print("Warning: no usable games found, the CSV only has the header row.")
+    print(f"Saved to {output_path}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="F20SC CW2 chess data analytics")
+    parser.add_argument("--raw-data", help="input Lichess file (.pgn.zst)")
+    parser.add_argument("--outfile", help="output CSV file")
+    args = parser.parse_args()  # unknown arguments make argparse print an error and exit
+
+    if args.raw_data and args.outfile:
+        run_preprocessing(args.raw_data, args.outfile)
+    elif args.raw_data or args.outfile:
+        parser.error("--raw-data and --outfile must be used together")
     else:
-        print(f"Processed data written to {output_path}")
-    return 0
-
-
-def main(argv=None):
-    parser = build_argument_parser()
-    args = parser.parse_args(argv)
-
-    if args.raw_data is not None or args.outfile is not None:
-        if args.raw_data is None or args.outfile is None:
-            parser.error("--raw-data and --outfile must be used together")
-        return run_preprocessing(args.raw_data, args.outfile)
-
-    # No arguments: this is where the GUI will be started (teammates' part).
-    print("The GUI has not been added yet. To preprocess data run:\n"
-          "  python cw2.py --raw-data=<file.pgn.zst> --outfile=<file.csv>", file=sys.stderr)
-    return 1
+        print("GUI not added yet.")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

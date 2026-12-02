@@ -1,4 +1,5 @@
 chess>=1.11
 zstandard>=0.25
 pandas>=2.0
+matplotlib>=3.8
 pytest>=8.0
