@@ -6,6 +6,11 @@ Programming coursework.
 
 **New to the project? Follow [CONTRIBUTING.md](CONTRIBUTING.md)** to set it up, get the data and work on your branch.
 
+**Results and charts: see [results/RESULTS.md](results/RESULTS.md)**: opening popularity, most improved
+players, and what we learned from them.
+
+![The 8 most popular openings, by time control](results/openings_by_time_control.png)
+
 ## Quick start
 
 ```bash
@@ -29,7 +34,32 @@ flowchart LR
 ```
 
 Preprocessing runs once and writes a CSV. Everything else reads that CSV, so the raw file
-never has to be read again. Preprocessing is done; the analytics and GUI are in progress.
+never has to be read again. Preprocessing, opening popularity and most improved players are done;
+player similarity and the GUI are in progress.
+
+## Analytics commands
+
+These use the exact invocations from the coursework brief. `--datafile` is the preprocessed CSV
+(if left out, `data/processed/games.csv` is used).
+
+**A. Opening popularity**: a bar chart of the openings used in at least 1% of the selected games.
+
+```bash
+python cw2.py --datafile=data/processed/games.csv --popular-openings --time-control=blitz --min-rating=1500 --max-rating=2000
+```
+
+`--time-control`, `--min-rating` and `--max-rating` are optional. Without a time control, all games are
+used; without a rating bound, that side has no limit. The range uses `GameRating` and includes both ends.
+The chart opens in a window; add `--chart=openings.png` to save it to a file instead.
+
+**B. Top 10 most improved players**: improvement = last post-game rating − first pre-game rating.
+
+```bash
+python cw2.py --datafile=data/processed/games.csv --top10 --time-control=rapid
+```
+
+`--time-control` must be `bullet`, `blitz` or `rapid` (Lichess keeps a separate rating for each).
+Shows each player's initial rating, final rating, improvement and games played.
 
 **What preprocessing does to each game**
 
@@ -51,6 +81,8 @@ src/preprocessing/          raw .pgn.zst -> games.csv
 src/analytics/              the three analyses
 src/gui/                    the GUI
 tests/                      unit tests (python -m pytest tests/ -v)
+make_results.py             makes the charts in results/
+results/                    charts and RESULTS.md (what we learned)
 notebooks/                  dataset exploration, with charts
 data/raw/                   downloaded dataset (not in Git)
 data/processed/             generated CSV (not in Git)
