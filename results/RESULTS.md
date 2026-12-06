@@ -75,7 +75,7 @@ python cw2.py --players-similar-to=maia1 --time-formats
 With `--black-openings`, maia1's favourite opening as Black is the Italian Game (8.4% of 107 games)
 and the closest player is Shingaigm (11.8%, distance 3.35).
 
-There are 497,613 different players. 52% of them only played one game in the data and 85% played
+There are 497,613 different players. 52% of them only played one game in the data and 84% played
 three or fewer, so 93% of players only played one time control. Because of this, lots of players have
 exactly the same distance, so when there is a tie we put the player with more games first.
 
