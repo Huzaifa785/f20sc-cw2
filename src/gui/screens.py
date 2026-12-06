@@ -33,7 +33,9 @@ def only_digits(text):
 
 
 def date_range_text(first, last):
-    # "1 – 19 Aug 2026", or "28 Jul – 3 Aug 2026" if the months are different
+    # "1 Aug 2026", "1 – 19 Aug 2026", or "28 Jul – 3 Aug 2026" if the months are different
+    if first.date() == last.date():
+        return f"{last.day} {last:%b %Y}"
     if (first.year, first.month) == (last.year, last.month):
         return f"{first.day} – {last.day} {last:%b %Y}"
     return f"{first.day} {first:%b} – {last.day} {last:%b %Y}"
