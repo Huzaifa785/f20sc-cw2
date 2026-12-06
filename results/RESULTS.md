@@ -95,7 +95,40 @@ and the closest player is Shingaigm (11.8%, distance 3.35).
 - **Favourite openings as Black follow overall popularity**: the Sicilian (9.1% of players),
   Queen's Pawn Game (8.3%) and French Defense (7.2%) are the most common favourites.
 
-## 5. Limits of the data
+## 5. Performance on the three datasets
+
+We ran preprocessing and every analysis on all three datasets from the course page
+(MacBook, Apple silicon, 24 GB RAM, Python 3.14).
+
+**Preprocessing**
+
+| Dataset | File size | Games read | Games kept | CSV size | Time | Peak memory |
+|---|---|---|---|---|---|---|
+| `small.pgn.zst` (sample of 1–19 Aug) | 262 MB | 558,411 | 548,735 | 49 MB | 20 s | 35 MB |
+| `..._2026-08-01.pgn.zst` (1 Aug) | 1.5 GB | 3,124,049 | 3,081,891 | 274 MB | 1 min 40 s | 113 MB |
+| `..._2026-08-01_2026-08-07.pgn.zst` (1–7 Aug) | 10.1 GB | 20,844,522 | 20,481,275 | 1.9 GB | 11 min 19 s | 113 MB |
+
+- **Memory stays flat** however big the file is, because the file is read one game at a time and only the
+  headers are parsed (the moves are skipped).
+- **Time grows in line with the file size**, at about 30,000 games per second.
+
+**Analysis** (after loading the CSV)
+
+| Step | small | 1 day | 1 week |
+|---|---|---|---|
+| Load the CSV | 0.3 s | 1.4 s | 10 s |
+| List of players for the GUI search | 0.3 s (497,613 players) | 1.0 s (605,985) | 7.6 s (1,187,541) |
+| Opening popularity | under 0.1 s | 0.1–0.2 s | 0.6–1.6 s |
+| Top 10 most improved (per time control) | 0.1–0.3 s | 0.3–0.6 s | 2.0–3.4 s |
+| Similar players (per metric) | 0.7–1.8 s | 2.2–3.1 s | 11.9–13.6 s |
+| **Peak memory** | **0.7 GB** | **1.7 GB** | **7 GB** |
+
+- Everything works on all three datasets, and the results agree: the Sicilian Defense is the most popular
+  opening in each one (9.7% of games).
+- The analyses hold the whole CSV in memory, so memory grows with the dataset. The week-long file needs about
+  7 GB, which is fine on a 16 GB machine but could be too much for an 8 GB one.
+
+## 6. Limits of the data
 
 - The file is a **random sample** of Lichess games, so we don't see every game a player played.
   A player's "first" and "last" game are their first and last game *in this sample*.
