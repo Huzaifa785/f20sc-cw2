@@ -1,4 +1,4 @@
-"""Tests for the preprocessing module. Run with: python -m pytest tests/test_processor.py -v"""
+# tests for the preprocessing module, run with: python -m pytest tests/test_processor.py -v
 
 import csv
 
@@ -21,7 +21,7 @@ GAME = {
 
 
 def make_zst_file(folder, games):
-    """Write the given list of header dicts as a compressed PGN file and return its path."""
+    # write the given list of header dicts as a compressed PGN file and return its path
     text = ""
     for headers in games:
         for name, value in headers.items():

@@ -1,4 +1,4 @@
-"""Tests for the most improved players. Run with: python -m pytest tests/test_improvements.py -v"""
+# tests for the most improved players, run with: python -m pytest tests/test_improvements.py -v
 
 import pandas as pd
 import pytest
@@ -7,7 +7,7 @@ from src.analytics.improvements import most_improved_players
 
 
 def make_games(rows):
-    """rows: list of (white, black, white_elo, black_elo, white_post, black_post, time_control, timestamp)"""
+    # rows: list of (white, black, white_elo, black_elo, white_post, black_post, time_control, timestamp)
     games = pd.DataFrame(rows, columns=["White", "Black", "WhiteElo", "BlackElo", "WhitePostElo",
                                         "BlackPostElo", "TimeControl", "Timestamp"])
     games["WhitePostElo"] = games["WhitePostElo"].astype("Int64")

@@ -1,4 +1,4 @@
-"""Tests for loading the processed CSV. Run with: python -m pytest tests/test_data_loader.py -v"""
+# tests for loading the processed CSV, run with: python -m pytest tests/test_data_loader.py -v
 
 import pytest
 

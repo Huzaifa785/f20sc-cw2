@@ -1,9 +1,4 @@
-"""
-A. Opening popularity.
-
-Shows which openings are used in at least 1% of the selected games,
-for a chosen time control and game-rating range.
-"""
+# A. opening popularity: openings used in at least 1% of the selected games
 
 import matplotlib.pyplot as plt
 
@@ -11,8 +6,7 @@ from src.utils.validators import check_rating_range, check_time_control
 
 
 def filter_games(games, time_control=None, min_rating=None, max_rating=None):
-    """Keep only games with the given time control and a GameRating inside
-    [min_rating, max_rating]. None means no limit (time_control=None means all)."""
+    # None means "all time controls" / "no limit" for the ratings (both ends are included)
     if time_control is not None:
         check_time_control(time_control)
     check_rating_range(min_rating, max_rating)
@@ -28,25 +22,18 @@ def filter_games(games, time_control=None, min_rating=None, max_rating=None):
 
 
 def opening_popularity(games, time_control=None, min_rating=None, max_rating=None, min_percent=1.0):
-    """Return a table of openings used in at least min_percent % of the selected games.
-
-    Columns: Opening, Games, Percent. Sorted from most to least popular.
-    Returns an empty table if no games match the filters.
-    """
+    # table with columns Opening, Games, Percent, most popular first (empty if nothing matches)
     selected = filter_games(games, time_control, min_rating, max_rating)
-
-    counts = selected["Opening"].value_counts()
-    table = counts.rename_axis("Opening").reset_index(name="Games")
+    table = selected["Opening"].value_counts().rename_axis("Opening").reset_index(name="Games")
     table["Percent"] = (table["Games"] / len(selected) * 100).round(2)
     return table[table["Percent"] >= min_percent].reset_index(drop=True)
 
 
-def plot_opening_popularity(table, title="Opening popularity"):
-    """Bar chart of the table from opening_popularity, with the percentage on the y-axis.
-
-    Returns a matplotlib Figure: the CLI shows or saves it, the GUI can embed it.
-    """
-    figure, axes = plt.subplots(figsize=(11, 6), layout="constrained")
+def plot_opening_popularity(table, title="Opening popularity", figure=None):
+    # the gui passes its own figure, the cli lets pyplot make a new one
+    if figure is None:
+        figure = plt.figure(figsize=(11, 6), layout="constrained")
+    axes = figure.add_subplot()
 
     axes.bar(table["Opening"], table["Percent"], color="#257de0")
     axes.set_title(title)

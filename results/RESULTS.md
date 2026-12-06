@@ -70,7 +70,32 @@ Improvement = rating after the player's last game − rating before their first 
 - So the "most improved" list mostly shows **new players finding their real level**, not players
   getting better over time. This is worth keeping in mind when reading the results.
 
-## 4. Limits of the data
+## 4. Player similarity (C)
+
+Example: the 10 players most similar to `maia1` (184 games: 7.6% bullet, 24.5% blitz, 67.9% rapid).
+
+```bash
+python cw2.py --players-similar-to=maia1 --time-formats
+```
+
+| Player | Distance | Games | bullet | blitz | rapid |
+|---|---|---|---|---|---|
+| dimasic1 | 4.34 | 9 | 11.1 | 22.2 | 66.7 |
+| gustavsson7 | 7.33 | 8 | 12.5 | 25.0 | 62.5 |
+| Franciscokappa | 9.33 | 7 | 0.0 | 28.6 | 71.4 |
+
+With `--black-openings`, maia1's favourite opening as Black is the Italian Game (8.4% of 107 games),
+and the closest player is Shingaigm (11.8%, distance 3.35).
+
+- **Most players only appear a few times.** There are 497,613 different players; 52% played just one
+  game in the data and 85% played three or fewer.
+- **So most players play only one time format here** (93% of players), and very many players have
+  *exactly* the same distance. To pick a sensible top 10, ties go to the player with more games,
+  because their percentages are based on more evidence.
+- **Favourite openings as Black follow overall popularity**: the Sicilian (9.1% of players),
+  Queen's Pawn Game (8.3%) and French Defense (7.2%) are the most common favourites.
+
+## 5. Limits of the data
 
 - The file is a **random sample** of Lichess games, so we don't see every game a player played.
   A player's "first" and "last" game are their first and last game *in this sample*.

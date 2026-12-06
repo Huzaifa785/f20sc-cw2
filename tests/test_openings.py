@@ -1,4 +1,4 @@
-"""Tests for opening popularity. Run with: python -m pytest tests/test_openings.py -v"""
+# tests for opening popularity, run with: python -m pytest tests/test_openings.py -v
 
 import matplotlib
 matplotlib.use("Agg")  # no chart windows during tests
@@ -9,7 +9,7 @@ from src.analytics.openings import filter_games, opening_popularity, plot_openin
 
 
 def make_games(rows):
-    """rows: list of (opening, time_control, game_rating)"""
+    # rows: list of (opening, time_control, game_rating)
     return pd.DataFrame(rows, columns=["Opening", "TimeControl", "GameRating"])
 
 

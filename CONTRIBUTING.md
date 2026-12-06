@@ -33,6 +33,12 @@ pip install -r requirements.txt
 Activate the environment again (the second line) every time you open a new terminal.
 To open the notebook you also need `pip install jupyter`.
 
+**The GUI needs tkinter.** It comes with Python from python.org and on Windows. Check with
+`python -c "import tkinter"`; if that fails:
+
+- macOS with Homebrew Python: `brew install python-tk@3.14` (use your Python version, e.g. `@3.12`)
+- Ubuntu / Debian: `sudo apt install python3-tk`
+
 ## 2. Get the data
 
 The dataset is too big for Git (about 260 MB), so everyone downloads it themselves from the
@@ -59,7 +65,7 @@ The bigger files work with the same commands but take much longer to process.
 python cw2.py --raw-data=data/raw/small.pgn.zst --outfile=data/processed/games.csv
 ```
 
-It takes about 20 seconds and should print `Games written: 548735`.
+It takes about 20 seconds and should print `Games written: 548,735`.
 
 ## 4. Check the tests pass
 
