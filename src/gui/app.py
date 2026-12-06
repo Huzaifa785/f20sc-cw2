@@ -40,9 +40,7 @@ class ChessAnalyticsApp(tk.Tk):
         self.games = None
         self.players = []
         self.overview = None
-        self.dataset_path = None
         self.dataset_name = ""
-        self.last_preprocessing = None  # path and stats of the last preprocessing run
         self.busy = False
 
         self.build_header()
@@ -173,7 +171,6 @@ class ChessAnalyticsApp(tk.Tk):
 
         def loaded(result):
             self.games, self.players, self.overview = result
-            self.dataset_path = path
             self.dataset_name = os.path.basename(path)
             self.dataset_label.configure(text=f"DATASET: {self.dataset_name.upper()}")
             details = f"{len(self.games):,} games  ·  {len(self.players):,} players"

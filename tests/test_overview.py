@@ -31,14 +31,10 @@ def test_counts_and_dates():
     assert overview["time_control_counts"].to_dict() == {"bullet": 1, "blitz": 2, "rapid": 0}
 
 
-def test_ratings_openings_and_missing_values():
+def test_median_rating_and_top_opening():
     overview = dataset_overview(GAMES)
     assert overview["median_rating"] == 1500.0
-    assert overview["top_opening"] == "French Defense"      # "Unknown" is never the top opening
-    assert round(overview["top_opening_percent"], 1) == 66.7
-    assert overview["unknown_openings"] == 1
-    assert overview["missing_post_ratings"] == 1
-    assert overview["one_game_players_percent"] == 75.0      # bob, carol and dave played once
+    assert overview["top_opening"] == "French Defense"  # "Unknown" is never the top opening
 
 
 def test_empty_dataset():

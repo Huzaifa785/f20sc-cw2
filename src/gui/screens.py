@@ -128,32 +128,8 @@ class BasePage(tk.Frame):
         return make_label(parent, text.upper(), "label")
 
 
-def overview_facts(overview, preprocessing_stats=None):
-    # the "key facts" on the overview page
-    counts = overview["time_control_counts"]
-    shares = counts / counts.sum() * 100
-    facts = [
-        f"{shares.idxmax().capitalize()} is the most played time control: "
-        + "  ·  ".join(f"{name} {share:.0f}%" for name, share in shares.items()) + ".",
-        f"A typical game is rated about {overview['median_rating']:,.0f}; 80% of games are between "
-        f"{overview['rating_low']:,.0f} and {overview['rating_high']:,.0f}.",
-        f"{overview['top_opening']} is the most popular opening ({overview['top_opening_percent']:.1f}% of games).",
-        f"{overview['one_game_players_percent']:.0f}% of players appear in only one game, so many players have "
-        "very little data.",
-        f"{overview['unknown_openings']:,} games have an unknown opening and {overview['missing_post_ratings']:,} "
-        "have no post-game rating (left empty, never guessed).",
-    ]
-    if preprocessing_stats:
-        read = preprocessing_stats["games_read"]
-        written = preprocessing_stats["games_written"]
-        facts.append(f"Preprocessing read {read:,} games and kept {written:,} ({written / read * 100:.1f}%).")
-        for reason, count in preprocessing_stats["skipped"].items():
-            facts.append(f"Skipped {count:,} games: {reason}.")
-    return facts
-
-
 class OverviewPage(tk.Frame):
-    # headline numbers, key facts and two small charts about the loaded dataset
+    # headline numbers and two charts about the loaded dataset
     title = "Overview"
 
     def __init__(self, parent, app):
@@ -185,14 +161,7 @@ class OverviewPage(tk.Frame):
         self.subtitle.configure(text=f"A quick look at {self.app.dataset_name}. "
                                      "Use the pages on the left for the full analyses.")
         self.build_stat_cards(overview)
-
-        lower = tk.Frame(self.content, bg=CREAM)
-        lower.pack(fill="both", expand=True, pady=(16, 0))
-        lower.columnconfigure(0, weight=2, uniform="lower")
-        lower.columnconfigure(1, weight=3, uniform="lower")
-        lower.rowconfigure(0, weight=1)
-        self.build_facts(lower, overview).grid(row=0, column=0, sticky="nsew", padx=(0, 16))
-        self.build_charts(lower, overview).grid(row=0, column=1, sticky="nsew")
+        self.build_charts(overview)
 
     def build_stat_cards(self, overview):
         row = tk.Frame(self.content, bg=CREAM)
@@ -201,7 +170,7 @@ class OverviewPage(tk.Frame):
             (f"{overview['games']:,}", "games", theme.YELLOW),
             (f"{overview['players']:,}", "players", theme.PINK),
             (date_range_text(overview["first_game"], overview["last_game"]), "played", theme.CYAN),
-            (overview["top_opening"] or "-", "most popular opening", theme.LIME),
+            (overview["top_opening"] or "-", "top opening", theme.LIME),
         ]
         for column, (value, label, colour) in enumerate(cards):
             row.columnconfigure(column, weight=1, uniform="cards")
@@ -213,65 +182,43 @@ class OverviewPage(tk.Frame):
             tk.Label(inside, text=value, bg=colour, fg=INK, font=value_font, anchor="w").pack(fill="x")
             tk.Label(inside, text=label.upper(), bg=colour, fg=INK, font=FONTS["label"], anchor="w").pack(fill="x")
 
-    def build_facts(self, parent, overview):
-        # preprocessing results are only shown if this dataset was just made in the preprocess page
-        stats = None
-        last = self.app.last_preprocessing
-        if last and os.path.abspath(last["path"]) == os.path.abspath(self.app.dataset_path):
-            stats = last["stats"]
-
-        card = ShadowBox(parent)
-        inside = tk.Frame(card.inner, bg=PAPER)
-        inside.pack(fill="both", expand=True, padx=18, pady=14)
-        make_label(inside, "KEY FACTS", "label").pack(anchor="w", pady=(0, 8))
-        for fact in overview_facts(overview, stats):
-            line = tk.Frame(inside, bg=PAPER)
-            line.pack(fill="x", pady=4)
-            tk.Label(line, text="■", bg=PAPER, fg=INK, font=FONTS["label"]).pack(side="left", anchor="n", padx=(0, 8))
-            text = make_label(line, fact, "muted")
-            text.pack(side="left", fill="x", expand=True)
-            text.bind("<Configure>", lambda event, label=text: label.configure(wraplength=max(event.width - 4, 100)))
-        return card
-
-    def build_charts(self, parent, overview):
-        column = tk.Frame(parent, bg=CREAM)
-        column.rowconfigure(0, weight=1, uniform="charts")
-        column.rowconfigure(1, weight=1, uniform="charts")
-        column.columnconfigure(0, weight=1)
+    def build_charts(self, overview):
+        charts = tk.Frame(self.content, bg=CREAM)
+        charts.pack(fill="both", expand=True, pady=(16, 0))
+        charts.columnconfigure(0, weight=1, uniform="charts")
+        charts.columnconfigure(1, weight=1, uniform="charts")
+        charts.rowconfigure(0, weight=1)
         with_commas = FuncFormatter(lambda value, position: f"{value:,.0f}")
 
         # games per time control, one colour per time control
         counts = overview["time_control_counts"]
-        figure = Figure(figsize=(6, 2.4), layout="constrained")
+        figure = Figure(figsize=(4, 3), layout="constrained")  # stretches to fill the card
         axes = figure.add_subplot()
-        bars = axes.barh([name.capitalize() for name in counts.index][::-1], counts.values[::-1])
+        bars = axes.bar([name.capitalize() for name in counts.index], counts.values)
         axes.set_title("Games per time control")
-        axes.xaxis.set_major_formatter(with_commas)
+        axes.yaxis.set_major_formatter(with_commas)
         theme.style_chart(figure)
-        for bar, count, colour in zip(bars, counts.values[::-1], [theme.CYAN, theme.PINK, theme.YELLOW]):
+        for bar, count, colour in zip(bars, counts.values, [theme.YELLOW, theme.PINK, theme.CYAN]):
             bar.set_facecolor(colour)
-            axes.text(bar.get_width(), bar.get_y() + bar.get_height() / 2, f"  {count:,} ({count / counts.sum():.0%})",
-                      va="center", fontsize=9, fontweight="bold")
-        axes.set_xlim(0, counts.max() * 1.35)
-        axes.grid(axis="y", visible=False)
-        axes.grid(axis="x", color=INK, alpha=0.12, linestyle="--")
-        self.add_chart(column, figure, row=0)
+            axes.text(bar.get_x() + bar.get_width() / 2, count, f"{count:,}\n({count / counts.sum():.0%})",
+                      ha="center", va="bottom", fontsize=10, fontweight="bold")
+        axes.set_ylim(0, counts.max() * 1.25)
+        self.add_chart(charts, figure, column=0)
 
         # spread of game ratings
-        figure = Figure(figsize=(6, 2.4), layout="constrained")
+        figure = Figure(figsize=(4, 3), layout="constrained")  # stretches to fill the card
         axes = figure.add_subplot()
         axes.hist(self.app.games["GameRating"], bins=50)
         axes.axvline(overview["median_rating"], color=INK, linestyle="--", linewidth=2)
         axes.set_title(f"Game ratings (median {overview['median_rating']:,.0f})")
-        axes.set_xlabel("Game rating", fontsize=9)
+        axes.set_xlabel("Game rating (average of both players)", fontsize=10)
         axes.yaxis.set_major_formatter(with_commas)
         theme.style_chart(figure, bar_outline=0.6)
-        self.add_chart(column, figure, row=1)
-        return column
+        self.add_chart(charts, figure, column=1)
 
-    def add_chart(self, parent, figure, row):
+    def add_chart(self, parent, figure, column):
         card = ShadowBox(parent, shadow=5)
-        card.grid(row=row, column=0, sticky="nsew", pady=(0, 14) if row == 0 else 0)
+        card.grid(row=0, column=column, sticky="nsew", padx=(0, 16) if column == 0 else 0)
         canvas = FigureCanvasTkAgg(figure, master=card.inner)
         canvas.get_tk_widget().pack(fill="both", expand=True, padx=6, pady=6)
         canvas.draw()
@@ -607,7 +554,6 @@ class PreprocessPage(BasePage):
                 self.show_message("Finished, but no usable games were found in this file.", "error")
                 return
             self.show_message("Done! The new dataset is now loaded (see Overview).", "success")
-            self.app.last_preprocessing = {"path": output_path, "stats": stats}
             self.app.load_data(output_path, then_show="overview")
 
         self.show_message("Working ... this can take a while for big files.", "working")
