@@ -88,7 +88,7 @@ Preprocessing:
 
 | Dataset | File size | Games read | Games kept | CSV size | Time | Peak memory |
 |---|---|---|---|---|---|---|
-| `small.pgn.zst` | 262 MB | 558,411 | 548,735 | 49 MB | 20 s | 35 MB |
+| `small.pgn.zst` | 261 MB | 558,411 | 548,735 | 49 MB | 20 s | 106 MB |
 | `lichess_db_standard_rated_2026-08-01.pgn.zst` (1 day) | 1.5 GB | 3,124,049 | 3,081,891 | 274 MB | 1 min 40 s | 113 MB |
 | `lichess_db_standard_rated_2026-08-01_2026-08-07.pgn.zst` (1 week) | 10.1 GB | 20,844,522 | 20,481,275 | 1.9 GB | 11 min 19 s | 113 MB |
 

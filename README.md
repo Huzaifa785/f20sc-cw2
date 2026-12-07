@@ -26,7 +26,7 @@ You need Python 3.10 or newer (we used 3.14) and tkinter for the GUI. Run all co
    pip install -r requirements.txt
    ```
 
-2. Download the dataset (262 MB, not included in the zip) into `data/raw/`. Don't unzip it.
+2. Download the dataset (261 MB, not included in the zip) into `data/raw/`. Don't unzip it.
    ```bash
    curl -gL -o data/raw/small.pgn.zst "https://marko.doko.foo/F2[01]SC/CW2/datasets/small.pgn.zst"
    ```
